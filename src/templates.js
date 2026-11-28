@@ -23,6 +23,41 @@ export const TRANSFORMS = new Set([
 export const ENGINE_ALIASES = { duckduckgo: "duckduckgo-search", google: "google-search" };
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isStringList = (value) =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+/** Search engines whose `region`/`safe_search` mapping is built in. */
+export const ENGINES = new Set(["duckduckgo", "google"]);
+
+/** Check the optional template-level fields documented in the README. */
+function validateTemplateFields(template, where) {
+  if (template.order != null && !Number.isFinite(template.order)) {
+    throw new Error(`${where}: "order" must be a number.`);
+  }
+  for (const key of ["remove", "block_resources"]) {
+    if (template[key] != null && !isStringList(template[key])) {
+      throw new Error(`${where}: "${key}" must be a list of strings.`);
+    }
+  }
+  for (const key of ["source_url", "url_template", "fallback"]) {
+    if (template[key] != null && (typeof template[key] !== "string" || !template[key])) {
+      throw new Error(`${where}: "${key}" must be a non-empty string.`);
+    }
+  }
+  if (template.cookies != null) {
+    if (!Array.isArray(template.cookies) || !template.cookies.every(isObject)) {
+      throw new Error(`${where}: "cookies" must be a list of objects.`);
+    }
+  }
+  if (template.url_params != null) {
+    if (!isObject(template.url_params) || !Object.values(template.url_params).every(isObject)) {
+      throw new Error(`${where}: "url_params" must map placeholder names to objects.`);
+    }
+  }
+  if (template.engine != null && !ENGINES.has(template.engine)) {
+    throw new Error(`${where}: "engine" must be one of ${[...ENGINES].join(", ")}.`);
+  }
+}
 
 function validateSection(section, where) {
   if (!isObject(section) || typeof section.name !== "string" || !section.name) {
@@ -45,7 +80,15 @@ function validateSection(section, where) {
   ) {
     throw new Error(`${label}: "max_items" must be a positive integer.`);
   }
+  for (const key of ["required", "multiple"]) {
+    if (section[key] != null && typeof section[key] !== "boolean") {
+      throw new Error(`${label}: "${key}" must be a boolean.`);
+    }
+  }
   const transforms = section.transform == null ? [] : [section.transform].flat();
+  if (!isStringList(transforms)) {
+    throw new Error(`${label}: "transform" must be a string or a list of strings.`);
+  }
   for (const transform of transforms) {
     if (!TRANSFORMS.has(transform)) throw new Error(`${label}: unknown transform '${transform}'.`);
   }
@@ -68,6 +111,7 @@ export function validateTemplate(template, where = "template") {
     throw new Error(`${where}: template needs a "sections" list.`);
   }
   for (const section of template.sections) validateSection(section, where);
+  validateTemplateFields(template, where);
   const patterns = template.url_patterns ?? [];
   if (!Array.isArray(patterns) || patterns.some((pattern) => typeof pattern !== "string")) {
     throw new Error(`${where}: "url_patterns" must be a list of strings.`);
@@ -118,6 +162,13 @@ export function loadTemplates(directory = TEMPLATES_DIR) {
   for (const template of loaded) {
     if (templates.has(template.name)) throw new Error(`Duplicate template '${template.name}'.`);
     templates.set(template.name, template);
+  }
+  for (const template of templates.values()) {
+    if (template.fallback && !templates.has(template.fallback)) {
+      throw new Error(
+        `Template '${template.name}' falls back to unknown template '${template.fallback}'.`,
+      );
+    }
   }
   return templates;
 }

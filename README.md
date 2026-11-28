@@ -143,12 +143,18 @@ Bump `version` in both `package.json` and `pyproject.toml` (then `npm install` a
 commit, and push a matching tag:
 
 ```sh
-git tag -a v4.0.1 -m "v4.0.1" && git push origin main v4.0.1
+git tag -a v4.1.1 -m "v4.1.1" && git push origin main v4.1.1
 ```
 
-The Publish workflow checks that the tag matches both versions, runs lint and unit tests,
-publishes to npm and PyPI, and then creates the GitHub Release with generated notes. To retry a
-tag, run the workflow manually from the Actions tab with that tag.
+The Publish workflow checks that the tag matches both versions, runs lint and unit tests, stages
+the npm release, publishes to PyPI, and then creates the GitHub Release with generated notes. To
+retry a tag, run the workflow manually from the Actions tab with that tag.
+
+Both registries use trusted publishing (OIDC), so no tokens are stored in the repository. The npm
+trusted publisher (`maxylev/searchfetch`, workflow `publish.yml`) allows staged publishing only:
+CI runs `npm stage publish` with automatic provenance, and the version goes live after a
+maintainer approves it with 2FA on npmjs.com or with `npm stage list searchfetch` and
+`npm stage approve <stage-id>`. PyPI publishes from the `pypi` environment.
 
 ### Limits
 
@@ -156,5 +162,8 @@ tag, run the workflow manually from the Actions tab with that tag.
   common content, but edge cases such as tables differ.
 - After the DOM is ready, each fetch waits up to five seconds for network activity to settle.
   Pages that keep rendering after that may return partial content.
+- CloakBrowser is held at 0.6.x in both runtimes: 0.7 requires a license key (free with email,
+  one concurrent session) on every launch and fails without a terminal unless
+  `CLOAKBROWSER_LICENSE_KEY` is set, which would break zero-config `uvx`/`npx` use.
 - E2E tests use local fixtures. Live search-engine availability and third-party page layouts
   change over time and need separate live checks.

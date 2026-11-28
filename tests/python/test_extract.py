@@ -142,6 +142,8 @@ class TestTransforms:
             ),
             ("https://example.com/page", "decode_google_url", "", "https://example.com/page"),
             ("/url?sa=U", "decode_google_url", "", "/url?sa=U"),
+            ("/url?q=&sa=U", "decode_google_url", "", ""),
+            ("/l/?uddg=&rut=abc", "decode_ddg_url", "", ""),
             (
                 "https://duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa%252Fb%3Fq%3Da%2526b&rut=1",
                 "decode_ddg_url",

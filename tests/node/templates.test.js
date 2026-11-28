@@ -125,6 +125,9 @@ describe("loadTemplates", () => {
     withDirectory({ "a.json": "{nope" }, (dir) =>
       assert.throws(() => loadTemplates(dir), /Invalid JSON in template file/),
     );
+    withDirectory({ "a.json": json({ name: "a", sections: [], fallback: "missing" }) }, (dir) =>
+      assert.throws(() => loadTemplates(dir), /'a' falls back to unknown template 'missing'/),
+    );
     withDirectory({ "readme.txt": "x" }, (dir) =>
       assert.throws(() => loadTemplates(dir), /No template JSON files/),
     );
@@ -164,6 +167,26 @@ describe("validateTemplate", () => {
       /cannot be nested/,
     ],
     "invalid child": [template([section({ children: [{ selector: "p" }] })]), /non-empty "name"/],
+    "numeric transform": [template([section({ transform: 5 })]), /"transform" must be a string/],
+    "object transform": [template([section({ transform: { strip: 1 } })]), /"transform" must/],
+    "nested transform list": [template([section({ transform: [["strip"]] })]), /"transform" must/],
+    "non-boolean required": [
+      template([section({ required: "yes" })]),
+      /"required" must be a boolean/,
+    ],
+    "non-boolean multiple": [template([section({ multiple: 1 })]), /"multiple" must be a boolean/],
+    "string order": [template([], { order: "1" }), /"order" must be a number/],
+    "boolean order": [template([], { order: true }), /"order" must be a number/],
+    "string remove": [template([], { remove: "script" }), /"remove" must be a list of strings/],
+    "non-string block_resources": [template([], { block_resources: [1] }), /"block_resources"/],
+    "empty source_url": [template([], { source_url: "" }), /"source_url" must be a non-empty/],
+    "numeric url_template": [template([], { url_template: 1 }), /"url_template" must be/],
+    "list fallback": [template([], { fallback: ["x"] }), /"fallback" must be a non-empty/],
+    "object cookies": [template([], { cookies: { name: "a" } }), /"cookies" must be a list/],
+    "string cookie": [template([], { cookies: ["a=b"] }), /"cookies" must be a list/],
+    "list url_params": [template([], { url_params: [] }), /"url_params" must map/],
+    "string url_param": [template([], { url_params: { q: "x" } }), /"url_params" must map/],
+    "unknown engine": [template([], { engine: "bing" }), /"engine" must be one of/],
   };
   for (const [name, [value, message]] of Object.entries(invalid)) {
     it(`rejects ${name}`, () => assert.throws(() => validateTemplate(value), message));

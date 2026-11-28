@@ -424,6 +424,26 @@ class TestValidation:
             ({"name": "t", "sections": [], "url_patterns": "x"}, "list of strings"),
             ({"name": "t", "sections": [], "url_patterns": [1]}, "list of strings"),
             ({"name": "t", "sections": [], "url_patterns": ["("]}, "invalid URL pattern"),
+            (template_with(transform=5), '"transform" must be a string or a list of strings'),
+            (template_with(transform={"strip": 1}), '"transform" must be a string or a list'),
+            (template_with(transform=[["strip"]]), '"transform" must be a string or a list'),
+            (template_with(required="yes"), '"required" must be a boolean'),
+            (template_with(multiple=1), '"multiple" must be a boolean'),
+            ({"name": "t", "sections": [], "order": "1"}, '"order" must be a number'),
+            ({"name": "t", "sections": [], "order": True}, '"order" must be a number'),
+            ({"name": "t", "sections": [], "remove": "script"}, '"remove" must be a list'),
+            ({"name": "t", "sections": [], "block_resources": [1]}, '"block_resources" must be'),
+            ({"name": "t", "sections": [], "source_url": ""}, '"source_url" must be a non-empty'),
+            (
+                {"name": "t", "sections": [], "url_template": 1},
+                '"url_template" must be a non-empty',
+            ),
+            ({"name": "t", "sections": [], "fallback": ["x"]}, '"fallback" must be a non-empty'),
+            ({"name": "t", "sections": [], "cookies": {"name": "a"}}, '"cookies" must be a list'),
+            ({"name": "t", "sections": [], "cookies": ["a=b"]}, '"cookies" must be a list'),
+            ({"name": "t", "sections": [], "url_params": []}, '"url_params" must map'),
+            ({"name": "t", "sections": [], "url_params": {"q": "x"}}, '"url_params" must map'),
+            ({"name": "t", "sections": [], "engine": "bing"}, '"engine" must be one of'),
         ],
     )
     def test_invalid_templates_are_rejected(self, template, message):
@@ -494,6 +514,11 @@ class TestLoadTemplates:
     def test_invalid_template_names_the_file(self, tmp_path):
         self.write(tmp_path, "bad.json", {"name": "bad"})
         with pytest.raises(ValueError, match=r"bad\.json"):
+            load_templates(tmp_path)
+
+    def test_unknown_fallback(self, tmp_path):
+        self.write(tmp_path, "a.json", {"name": "a", "sections": [], "fallback": "missing"})
+        with pytest.raises(ValueError, match="'a' falls back to unknown template 'missing'"):
             load_templates(tmp_path)
 
     def test_duplicate_names(self, tmp_path):

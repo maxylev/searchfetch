@@ -124,6 +124,8 @@ describe("applyTransforms", () => {
       "https://example.com/page",
     );
     assert.equal(applyTransforms("/url?sa=U", "decode_google_url"), "/url?sa=U");
+    assert.equal(applyTransforms("/url?q=&sa=U", "decode_google_url"), "");
+    assert.equal(applyTransforms("/l/?uddg=&rut=abc", "decode_ddg_url"), "");
   });
 
   it("decode_ddg_url decodes wrappers exactly once", () => {

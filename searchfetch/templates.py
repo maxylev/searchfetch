@@ -5,6 +5,7 @@ rules in ``src/templates.js``.
 """
 
 import json
+import math
 import re
 import urllib.parse
 from pathlib import Path
@@ -32,6 +33,44 @@ TEMPLATES_DIR = next(
 )
 
 
+#: Search engines whose ``region``/``safe_search`` mapping is built in.
+ENGINES = frozenset({"duckduckgo", "google"})
+
+
+def _is_string_list(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def _validate_template_fields(template: Template, where: str) -> None:
+    """Check the optional template-level fields documented in the README."""
+    order = template.get("order")
+    if order is not None and (
+        isinstance(order, bool) or not isinstance(order, int | float) or not math.isfinite(order)
+    ):
+        raise ValueError(f'{where}: "order" must be a number.')
+    for key in ("remove", "block_resources"):
+        if template.get(key) is not None and not _is_string_list(template[key]):
+            raise ValueError(f'{where}: "{key}" must be a list of strings.')
+    for key in ("source_url", "url_template", "fallback"):
+        value = template.get(key)
+        if value is not None and (not isinstance(value, str) or not value):
+            raise ValueError(f'{where}: "{key}" must be a non-empty string.')
+    cookies = template.get("cookies")
+    if cookies is not None and (
+        not isinstance(cookies, list) or not all(isinstance(c, dict) for c in cookies)
+    ):
+        raise ValueError(f'{where}: "cookies" must be a list of objects.')
+    url_params = template.get("url_params")
+    if url_params is not None and (
+        not isinstance(url_params, dict)
+        or not all(isinstance(d, dict) for d in url_params.values())
+    ):
+        raise ValueError(f'{where}: "url_params" must map placeholder names to objects.')
+    engine = template.get("engine")
+    if engine is not None and engine not in ENGINES:
+        raise ValueError(f'{where}: "engine" must be one of {", ".join(sorted(ENGINES))}.')
+
+
 def _validate_section(section: Any, where: str) -> None:
     if (
         not isinstance(section, dict)
@@ -51,10 +90,16 @@ def _validate_section(section: Any, where: str) -> None:
     max_items = section.get("max_items")
     if max_items is not None and (type(max_items) is not int or max_items <= 0):
         raise ValueError(f'{label}: "max_items" must be a positive integer.')
+    for key in ("required", "multiple"):
+        if section.get(key) is not None and not isinstance(section[key], bool):
+            raise ValueError(f'{label}: "{key}" must be a boolean.')
     transform = section.get("transform")
-    for name in (
+    transforms = (
         [] if transform is None else [transform] if isinstance(transform, str) else transform
-    ):
+    )
+    if not _is_string_list(transforms):
+        raise ValueError(f'{label}: "transform" must be a string or a list of strings.')
+    for name in transforms:
         if name not in TRANSFORMS:
             raise ValueError(f"{label}: unknown transform '{name}'.")
     children = section.get("children")
@@ -77,6 +122,7 @@ def validate_template(template: Any, where: str = "template") -> Template:
         raise ValueError(f'{where}: template needs a "sections" list.')
     for section in template["sections"]:
         _validate_section(section, where)
+    _validate_template_fields(template, where)
     patterns = template.get("url_patterns", [])
     if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
         raise ValueError(f'{where}: "url_patterns" must be a list of strings.')
@@ -119,6 +165,12 @@ def load_templates(directory: Path = TEMPLATES_DIR) -> dict[str, Template]:
         if template["name"] in templates:
             raise ValueError(f"Duplicate template '{template['name']}'.")
         templates[template["name"]] = template
+    for template in templates.values():
+        fallback = template.get("fallback")
+        if fallback and fallback not in templates:
+            raise ValueError(
+                f"Template '{template['name']}' falls back to unknown template '{fallback}'."
+            )
     return templates
 
 

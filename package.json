@@ -1,6 +1,6 @@
 {
   "name": "searchfetch",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Fault-tolerant MCP server for stealth web search and page fetching",
   "license": "MIT",
   "author": "Max",
@@ -37,18 +37,18 @@
     "check": "scripts/ci-check.sh"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "cheerio": "^1.2.0",
-    "cloakbrowser": "^0.6.3",
-    "playwright-core": "^1.64.1",
-    "turndown": "^7.2.4",
+    "cloakbrowser": "^0.6.5",
+    "playwright-core": "^1.65.1",
+    "turndown": "^7.2.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.12.0",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.10"
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
   },
   "engines": {
     "node": ">=24.0.0"

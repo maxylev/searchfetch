@@ -107,13 +107,17 @@ def select_in_scope(scope: Tag, selector_list: str) -> list[Tag]:
 def _decode_google_url(value: str, _page_url: str) -> str:
     if not value.startswith("/url?"):
         return value
-    return urllib.parse.parse_qs(value.removeprefix("/url?")).get("q", [value])[0]
+    return urllib.parse.parse_qs(value.removeprefix("/url?"), keep_blank_values=True).get(
+        "q", [value]
+    )[0]
 
 
 def _decode_ddg_url(value: str, _page_url: str) -> str:
     if "/l/?" not in value:
         return value
-    return urllib.parse.parse_qs(value.split("?", 1)[1]).get("uddg", [value])[0]
+    return urllib.parse.parse_qs(value.split("?", 1)[1], keep_blank_values=True).get(
+        "uddg", [value]
+    )[0]
 
 
 def _json_parse(value: str, _page_url: str) -> str:
