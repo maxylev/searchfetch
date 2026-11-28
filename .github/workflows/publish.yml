@@ -1,7 +1,7 @@
 name: Publish
 
-# Pushing a version tag (e.g. `git push origin v4.0.0`) verifies, stages the npm release,
-# publishes to PyPI, then creates the GitHub Release. Use "Run workflow" with a tag to retry an
+# Pushing a version tag (e.g. `git push origin v4.0.0`) verifies, publishes to npm and PyPI,
+# then creates the GitHub Release. Use "Run workflow" with a tag to retry an
 # existing tag.
 # A release created with GITHUB_TOKEN cannot trigger other workflows, so everything runs here.
 on:
@@ -76,7 +76,7 @@ jobs:
           if-no-files-found: error
 
   publish-npm:
-    name: Stage npm release
+    name: Publish to npm
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -86,16 +86,21 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
-      # Node 24 bundles npm 11.15+, which supports `npm stage publish` and OIDC trusted publishing.
+      # Node 24 bundles npm 11.5.1+, which supports OIDC trusted publishing.
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: "24.x"
           registry-url: "https://registry.npmjs.org"
       # Authenticates through the npm trusted publisher (OIDC, no token) and attaches provenance
-      # automatically. The release stays staged until a maintainer approves it with 2FA on
-      # npmjs.com or with `npm stage approve <stage-id>`.
-      - name: Stage npm release
-        run: npm stage publish
+      # automatically. A version that is already on npm is skipped so a retried tag can finish.
+      - name: Publish to npm
+        run: |
+          spec="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+            echo "$spec is already published; skipping."
+          else
+            npm publish
+          fi
 
   publish-pypi:
     name: Publish to PyPI
@@ -113,6 +118,9 @@ jobs:
           path: dist/
       - name: Publish package distributions to PyPI
         uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          # Lets a retried tag finish when the distributions were already uploaded.
+          skip-existing: true
 
   github-release:
     name: Create GitHub Release

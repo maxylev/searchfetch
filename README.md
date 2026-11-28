@@ -146,15 +146,14 @@ commit, and push a matching tag:
 git tag -a v4.1.1 -m "v4.1.1" && git push origin main v4.1.1
 ```
 
-The Publish workflow checks that the tag matches both versions, runs lint and unit tests, stages
-the npm release, publishes to PyPI, and then creates the GitHub Release with generated notes. To
-retry a tag, run the workflow manually from the Actions tab with that tag.
+The Publish workflow checks that the tag matches both versions, runs lint and unit tests,
+publishes to npm and PyPI, and then creates the GitHub Release with generated notes. To retry a
+tag, run the workflow manually from the Actions tab with that tag; versions that are already
+published are skipped.
 
 Both registries use trusted publishing (OIDC), so no tokens are stored in the repository. The npm
-trusted publisher (`maxylev/searchfetch`, workflow `publish.yml`) allows staged publishing only:
-CI runs `npm stage publish` with automatic provenance, and the version goes live after a
-maintainer approves it with 2FA on npmjs.com or with `npm stage list searchfetch` and
-`npm stage approve <stage-id>`. PyPI publishes from the `pypi` environment.
+trusted publisher (`maxylev/searchfetch`, workflow `publish.yml`) allows `npm publish`, and
+provenance is attached automatically. PyPI publishes from the `pypi` environment.
 
 ### Limits
 
